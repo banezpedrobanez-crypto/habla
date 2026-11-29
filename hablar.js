@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 'use strict';
 /* ===== HABLAR EN PÚBLICO (retos que se adaptan a tu avance) ===== */
 const TIPOS = ['personal', 'personal', 'opinión', 'opinión', 'explicar', 'explicar', 'convencer', 'convencer', 'improvisar', 'improvisar'];
@@ -112,7 +113,8 @@ async function startSpeak(el) {
   let fillLive = 0;
   const panel = `
     <div class="timer" id="tm">0:00</div>
-    <div class="mut small" style="text-align:center">Meta: ${fmtT(t.secs)} · "${esc(curTopic.tema)}"</div>
+    <div class="cue"><div class="mut small">Meta: ${fmtT(t.secs)} · Tu tema:</div><b>"${esc(curTopic.tema)}"</b>
+      <ol id="steps">${curTopic.guia.map((g, i) => `<li class="${i ? '' : 'now'}">${esc(g)}</li>`).join('')}</ol></div>
     <div style="margin:12px 0">${meterHTML(t.vol)}</div>
     ${!hasAI() ? `<div class="live" id="lv">Habla… aquí aparece lo que dices</div><p class="mut small">Muletillas detectadas: <b id="fc">0</b></p>` : `<p class="mut small" style="text-align:center">Al terminar, la IA revisa tu audio y cuenta tus muletillas.</p>`}
     <button class="btn big bad" id="stop" style="margin-top:10px">⏹️ Terminar</button>
@@ -133,7 +135,8 @@ async function startSpeak(el) {
   const stopUI = () => { timers.forEach(clearInterval); const ov = $('#overlay'); ov.hidden = true; ov.innerHTML = ''; };
   speakRec = new Rec({
     lang: 'es-PE',
-    onLevel: (l, sec) => { updMeter(root, l, t.vol); const tm = $('#tm', root); if (tm) { tm.textContent = fmtT(sec); tm.style.color = sec >= t.secs ? 'var(--ok)' : ''; } },
+    onLevel: (l, sec) => { updMeter(root, l, t.vol); const tm = $('#tm', root); if (tm) { tm.textContent = fmtT(sec); tm.style.color = sec >= t.secs ? 'var(--ok)' : ''; }
+      const li = $$('#steps li', root); if (li.length) { const k = Math.min(li.length - 1, Math.floor(sec / (t.secs / li.length))); li.forEach((x, i) => { x.className = i < k ? 'done' : i === k ? 'now' : ''; }); } },
     onText: txt => { const lv = $('#lv', root); if (lv) { lv.innerHTML = markFillers(txt) || '…'; lv.scrollTop = 1e6; } fillLive = countFillers(txt).total; const fc = $('#fc', root); if (fc) fc.textContent = fillLive; }
   });
   try { await speakRec.start(); }

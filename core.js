@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 'use strict';
 /* ===== Utilidades ===== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -53,12 +54,16 @@ const DB = {
 
 /* ===== IA: Gemini -> Groq (respaldo) ===== */
 const hasAI = () => !!(S.settings.geminiKey || S.settings.groqKey);
+function fetchT(url, opts, ms = 15000) {
+  const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...opts, signal: c.signal }).catch(e => { const er = new Error(e.name === 'AbortError' ? 'tardó demasiado' : e.message); er.status = 0; throw er; }).finally(() => clearTimeout(id));
+}
 const GEM_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
 async function geminiOnce(model, system, contents, json) {
   const body = { contents, generationConfig: { temperature: 0.8 } };
   if (system) body.system_instruction = { parts: [{ text: system }] };
   if (json) body.generationConfig.response_mime_type = 'application/json';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  const r = await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.settings.geminiKey }, body: JSON.stringify(body)
   });
   if (!r.ok) { const e = new Error('Gemini ' + r.status + ' ' + (await r.text()).slice(0, 160)); e.status = r.status; throw e; }
@@ -83,7 +88,7 @@ async function groqOnce(model, system, msgs, json) {
   msgs.forEach(m => messages.push({ role: m.role === 'model' ? 'assistant' : m.role, content: m.text }));
   const body = { model, messages, temperature: 0.8 };
   if (json) body.response_format = { type: 'json_object' };
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const r = await fetchT('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.settings.groqKey }, body: JSON.stringify(body)
   });
   if (!r.ok) { const e = new Error('Groq ' + r.status + ' ' + (await r.text()).slice(0, 160)); e.status = r.status; throw e; }

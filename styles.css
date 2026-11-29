@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 :root{
   --bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;
   --ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--acc:#38bdf8;--pur:#a78bfa;
@@ -100,3 +101,20 @@ canvas{width:100%;height:170px;display:block}
 details summary{cursor:pointer;color:var(--acc);font-weight:700}
 #overlay[hidden]{display:none}
 .stage{min-height:0;overflow:hidden}.stagebar .live{max-height:70px;min-height:40px}
+
+.cue{background:#0b1222;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.cue b{font-size:16px}
+.cue ol{margin:6px 0 0;padding-left:22px;font-size:15px}
+.cue li{color:var(--mut);padding:2px 0}
+.cue li.now{color:#fff;font-weight:800}
+.cue li.now::marker{color:var(--ok)}
+.cue li.done{text-decoration:line-through;opacity:.6}
+.stagebar .cue{max-height:30vh;overflow:auto}
+.stagebar .timer{font-size:32px}
+.sug{background:#1f2a1a;border:1px solid #3f6212;border-radius:14px;padding:10px 12px}
+.sug summary{color:#bef264}
+.sg{background:var(--card2);border-radius:10px;padding:10px;margin-top:8px}
+.sg .en{font-size:18px;font-weight:700}
+.sg .pr{font-size:14px;color:#fde68a;margin:4px 0}
+.sg .mini{display:flex;gap:6px;margin-top:6px}
+.sg .mini button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:5px 10px;font-size:13px}

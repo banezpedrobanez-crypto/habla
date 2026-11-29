@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 'use strict';
 /* ===== INGLÉS: tutor por voz o texto, se adapta a tu nivel ===== */
 const CEFR = ['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C1+'];
@@ -40,8 +41,9 @@ Rules:
 - In "Trabajo en almacén" and "Entrevista" scenarios, play the role (boss, coworker, interviewer).
 - Check Pedro's LAST message for grammar, vocabulary or word-order errors. Ignore missing punctuation and capital letters (he may be speaking through a microphone).
 - If he writes in Spanish, help him say it in English.
+- ALWAYS give "suggestions": ${S.english.level <= 4 ? '3 VERY short and simple' : '2 natural'} answers Pedro could say next to reply to YOUR question (true for him: Peruvian, 20, warehouse intern, student, likes motorcycles). For each one add "pron": how to read it aloud written with Spanish spelling (e.g. "Hello, my name is Pedro" -> "jelóu, mai neim is pedro").
 Return ONLY JSON:
-{"reply":"your English reply","reply_es":"traducción al español de tu respuesta","error":true or false,"correction":"his sentence corrected in English (empty if no error)","explanation_es":"explicación MUY corta y sencilla en español de su error (vacío si no hay)","new_word":{"en":"one useful word or phrase from your reply","es":"significado"}}`;
+{"reply":"your English reply","suggestions":[{"en":"...","es":"traducción","pron":"pronunciación con letras del español"}],"reply_es":"traducción al español de tu respuesta","error":true or false,"correction":"his sentence corrected in English (empty if no error)","explanation_es":"explicación MUY corta y sencilla en español de su error (vacío si no hay)","new_word":{"en":"one useful word or phrase from your reply","es":"significado"}}`;
 }
 
 function enChat(box) {
@@ -54,7 +56,17 @@ function enChat(box) {
   const render = () => {
     chat.innerHTML = chatHist.map((m, i) => m.role === 'user'
       ? `<div class="msg me">${esc(m.text)}</div>${m.fix ? (m.fix.error ? `<div class="fix">✏️ <b>${esc(m.fix.correction)}</b><br><span class="small">${esc(m.fix.explanation_es)}</span></div>` : `<div class="fix okk small">✅ ¡Perfecto!</div>`) : ''}`
-      : `<div class="msg ai">${esc(m.text)}${m.es ? `<div class="tr" hidden>${esc(m.es)}</div>` : ''}<div class="mini"><button data-say="${i}">🔊</button>${m.es ? `<button data-tr="${i}">🇪🇸 Traducir</button>` : ''}${m.word ? `<span class="small mut">📒 ${esc(m.word.en)} = ${esc(m.word.es)}</span>` : ''}</div></div>`).join('');
+      : `<div class="msg ai">${esc(m.text)}${m.es ? `<div class="tr" ${S.english.level <= 4 ? '' : 'hidden'}>${esc(m.es)}</div>` : ''}<div class="mini"><button data-say="${i}">🔊</button>${m.es ? `<button data-tr="${i}">🇪🇸 Traducir</button>` : ''}${m.word ? `<span class="small mut">📒 ${esc(m.word.en)} = ${esc(m.word.es)}</span>` : ''}</div></div>`).join('');
+    const last = chatHist[chatHist.length - 1];
+    if (last && last.role === 'assistant' && Array.isArray(last.sug) && last.sug.length) {
+      const open = S.english.level <= 4;
+      chat.insertAdjacentHTML('beforeend', `<details class="sug" ${open ? 'open' : ''}><summary>💡 ¿Qué puedo decir?</summary>
+        <p class="mut small">Elige una, léela en voz alta tocando 🎤, o toca "Usar".</p>
+        ${last.sug.map((s, i) => `<div class="sg"><div class="en">${esc(s.en)}</div>${s.pron ? `<div class="pr">🗣️ Se lee: <b>${esc(s.pron)}</b></div>` : ''}<div class="mut small">🇪🇸 ${esc(s.es || '')}</div>
+        <div class="mini"><button data-sl="${i}">🔊 Escuchar</button><button data-su="${i}">✍️ Usar</button></div></div>`).join('')}</details>`);
+      $$('[data-sl]', chat).forEach(b => b.onclick = () => say(last.sug[+b.dataset.sl].en, 'en-US', 0.8));
+      $$('[data-su]', chat).forEach(b => b.onclick = () => { tx.value = last.sug[+b.dataset.su].en; tx.focus(); });
+    }
     $$('[data-say]', chat).forEach(b => b.onclick = () => say(chatHist[+b.dataset.say].text));
     $$('[data-tr]', chat).forEach(b => b.onclick = () => { const t = b.closest('.msg').querySelector('.tr'); t.hidden = !t.hidden; });
     window.scrollTo(0, document.body.scrollHeight);
@@ -69,7 +81,7 @@ function enChat(box) {
       const j = await aiJSON(tutorSystem(), msgs);
       if (!j || !j.reply) throw new Error('respuesta vacía');
       um.fix = { error: !!j.error && !!j.correction, correction: j.correction, explanation_es: j.explanation_es };
-      chatHist.push({ role: 'assistant', text: j.reply, es: j.reply_es, word: j.new_word && j.new_word.en ? j.new_word : null });
+      chatHist.push({ role: 'assistant', text: j.reply, es: j.reply_es, sug: j.suggestions, word: j.new_word && j.new_word.en ? j.new_word : null });
       if (j.new_word && j.new_word.en && !S.english.vocab.some(v => v.en.toLowerCase() === j.new_word.en.toLowerCase())) S.english.vocab.push({ en: j.new_word.en, es: j.new_word.es, d: today() });
       S.english.msgs++; if (um.fix.error) S.english.errs++;
       addSession({ type: 'ingles', dur: 30, err: um.fix.error ? 1 : 0, level: S.english.level });
@@ -103,7 +115,7 @@ function enChat(box) {
     chat.innerHTML = '<div class="msg ai"><span class="spin"></span></div>';
     try {
       const j = await aiJSON(tutorSystem(), [{ role: 'user', text: '(Start the conversation: greet Pedro and ask him a first question for this scenario. error=false.)' }]);
-      chatHist.push({ role: 'assistant', text: j.reply, es: j.reply_es, word: j.new_word && j.new_word.en ? j.new_word : null });
+      chatHist.push({ role: 'assistant', text: j.reply, es: j.reply_es, sug: j.suggestions, word: j.new_word && j.new_word.en ? j.new_word : null });
       render(); if ($('#auto', box).checked) say(j.reply);
     } catch (e) { chat.innerHTML = `<div class="card">No pude conectar con la IA. Revisa tu clave en Ajustes.<br><span class="small mut">${esc(e.message.slice(0, 140))}</span></div>`; }
   };
@@ -129,12 +141,15 @@ function similarity(a, b) {
 async function enFrases(box) {
   const lv = Math.min(5, Math.ceil(S.english.level / 2));
   let q = null;
-  if (hasAI()) { try { const j = await aiJSON('', `Give one Spanish sentence (Peruvian everyday or work/warehouse context) for a learner at CEFR ${cefr()} to translate into English. JSON {"es":"...","en":"the most natural English translation"}`); if (j && j.es && j.en) q = [lv, j.es, j.en]; } catch (e) { } }
+  if (hasAI()) { try { const j = await aiJSON('', `Give one Spanish sentence (Peruvian everyday or work/warehouse context) for a learner at CEFR ${cefr()} to translate into English. JSON {"es":"...","en":"the most natural English translation","pron":"cómo se lee el inglés escrito con letras del español"}`); if (j && j.es && j.en) q = [lv, j.es, j.en, j.pron]; } catch (e) { } }
   if (!q) { const pool = FRASES.filter(f => f[0] <= lv && f[0] >= lv - 1); q = pick(pool.length ? pool : FRASES); }
-  const [, es, en] = q;
+  const [, es, en, pron] = q;
   box.innerHTML = `<div class="card hl"><p class="mut small">Dilo en inglés:</p><h3 style="font-size:20px">${esc(es)}</h3></div>
   <div class="card"><div id="vb"></div></div>
+  <div class="card"><button class="btn sec" id="see" style="width:100%">👀 Ver cómo se dice (para leerlo)</button><div id="seebox" hidden style="margin-top:10px"><p style="font-size:19px"><b>${esc(en)}</b></p>${pron ? `<p class="small">🗣️ Se lee: <b>${esc(pron)}</b></p>` : ''}<button class="btn sec" id="lis">🔊 Escuchar lento</button></div></div>
   <div class="row"><button class="btn grow" id="ck">✅ Revisar</button><button class="btn sec" id="hint">💡 Pista</button></div><div id="res" style="margin-top:12px"></div>`;
+  $('#see', box).onclick = () => { $('#seebox', box).hidden = false; $('#see', box).hidden = true; say(en, 'en-US', 0.75); };
+  $('#lis', box).onclick = () => say(en, 'en-US', 0.7);
   const vb = voiceBox($('#vb', box), { lang: 'en', rows: 2, placeholder: 'Escribe o toca 🎤 y habla en inglés' });
   cleanup = () => vb.box._cancel && vb.box._cancel();
   $('#hint', box).onclick = () => toast('Empieza así: ' + en.split(' ').slice(0, 2).join(' ') + '…');

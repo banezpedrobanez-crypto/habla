@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 'use strict';
 /* ===== EXPRESARME: decir las cosas claras y ordenadas ===== */
 

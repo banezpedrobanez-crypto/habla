@@ -1,3 +1,4 @@
+/* Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 */
 'use strict';
 /* ===== INICIO ===== */
 function VIEW_inicio(el) {
@@ -92,12 +93,22 @@ async function runInterview(el) {
 function askOne(el, q, i, N, lang) {
   return new Promise(resolve => {
     el.innerHTML = `<h2>👔 Pregunta ${i + 1} de ${N}</h2>
-    <div class="card hl"><h3 style="font-size:20px">${esc(q)}</h3><button class="btn sec" id="rp">🔊 Repetir pregunta</button></div>
+    <div class="card hl"><h3 style="font-size:20px">${esc(q)}</h3><div class="row"><button class="btn sec" id="rp">🔊 Repetir</button><button class="btn pur" id="hp">💡 ¿Qué digo?</button></div><div id="hpb"></div></div>
     <div class="card"><div class="timer" id="tm">0:00</div>${meterHTML(S.settings.volTarget)}<div class="live" id="lv" style="margin-top:10px">Toca "Responder" y habla</div></div>
     <button class="btn big ok" id="rc">🎤 Responder</button>
     <button class="btn sec" id="ex" style="width:100%;margin-top:8px">Salir</button>`;
     say(q, lang === 'es' ? 'es-US' : 'en-US');
     $('#rp', el).onclick = () => say(q, lang === 'es' ? 'es-US' : 'en-US');
+    $('#hp', el).onclick = async () => {
+      const hb = $('#hpb', el); hb.innerHTML = '<p><span class="spin"></span> Preparando una ayuda…</p>';
+      let j = null;
+      if (hasAI()) { try { j = await aiJSON('Eres un coach de entrevistas peruano.', `Pregunta de entrevista (${ivPuesto}): "${q}". Pedro: 20 años, estudiante de Administración Industrial en SENATI, practicante encargado de almacén en una empresa de extintores (inventarios, entradas y salidas, entregas), antes atención al cliente en grifo y hotel. ${lang === 'en' ? `Dale una respuesta MUY sencilla en inglés (nivel ${cefr()}, frases cortas). JSON {"ideas":["2-3 ideas en español de qué mencionar"],"respuesta":"la respuesta en inglés","es":"traducción","pron":"cómo se lee el inglés con letras del español"}` : 'JSON {"ideas":["3 ideas cortas de qué mencionar"],"respuesta":"ejemplo de respuesta natural de 3-4 frases"}'}`); } catch (e) { } }
+      if (!j) j = { ideas: ['Responde con un ejemplo real de tus prácticas', 'Di qué aprendiste', 'Termina con algo positivo'] };
+      hb.innerHTML = `<ul class="clean small">${(j.ideas || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        ${j.respuesta ? `<div class="sg"><div class="en">${esc(j.respuesta)}</div>${j.pron ? `<div class="pr">🗣️ Se lee: <b>${esc(j.pron)}</b></div>` : ''}${j.es ? `<div class="mut small">🇪🇸 ${esc(j.es)}</div>` : ''}<div class="mini"><button id="hpl">🔊 Escuchar</button></div></div>` : ''}
+        <p class="mut small">Léela o dila con tus palabras cuando toques 🎤 Responder.</p>`;
+      const hl = $('#hpl', el); if (hl) hl.onclick = () => say(j.respuesta, lang === 'es' ? 'es-US' : 'en-US', 0.85);
+    };
     let rec = null;
     $('#ex', el).onclick = () => { rec && rec.cancel(); cleanup = null; resolve(null); };
     $('#rc', el).onclick = async () => {
