@@ -4,34 +4,39 @@
 <meta charset="utf-8">
 <!-- Diseñado y desarrollado por Pedro Bañez Paucar (PB) - 2026 -->
 <meta name="author" content="Pedro Bañez Paucar">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Habla</title>
-<meta name="theme-color" content="#0f172a">
-<meta name="description" content="Practica hablar en público, expresarte mejor y aprender inglés.">
+<meta name="theme-color" content="#07061A">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Practica hablar en público y aprende inglés desde cero.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
 <header id="top">
-  <div id="title">🎙️ Habla</div>
+  <div id="title">Habla</div>
   <div id="streak"></div>
 </header>
 <main id="view"></main>
 <nav id="nav">
-  <button data-v="inicio"><span>🏠</span>Inicio</button>
-  <button data-v="hablar"><span>🎤</span>Hablar</button>
-  <button data-v="expresar"><span>💬</span>Expresarme</button>
-  <button data-v="ingles"><span>🇺🇸</span>Inglés</button>
-  <button data-v="mas"><span>☰</span>Más</button>
+  <button data-v="inicio" data-ic="home">Inicio</button>
+  <button data-v="hablar" data-ic="mic">Hablar</button>
+  <button data-v="ingles" data-ic="book">Inglés</button>
+  <button data-v="mas" data-ic="dots">Más</button>
 </nav>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="overlay" hidden></div>
 <script src="core.js"></script>
+<script src="gaze.js"></script>
 <script src="hablar.js"></script>
 <script src="expresar.js"></script>
 <script src="ingles.js"></script>
+<script src="cero.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

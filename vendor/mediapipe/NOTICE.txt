@@ -1,0 +1,2 @@
+MediaPipe Tasks Vision 0.10.21 y modelo Face Landmarker, de Google. Licencia Apache 2.0 (ver LICENSE.txt).
+https://github.com/google-ai-edge/mediapipe

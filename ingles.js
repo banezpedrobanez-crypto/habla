@@ -3,7 +3,7 @@
 /* ===== INGLÉS: tutor por voz o texto, se adapta a tu nivel ===== */
 const CEFR = ['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C1+'];
 const cefr = () => CEFR[Math.min(S.english.level, 10) - 1];
-const ESCENAS = { libre: '💬 Conversación libre', almacen: '📦 Trabajo en almacén', entrevista: '👔 Entrevista de trabajo', viaje: '✈️ Viaje / aeropuerto', tienda: '🛒 Comprar / restaurante', moto: '🏍️ Motos y hobbies', tech: '💻 Programación y tecnología' };
+const ESCENAS = { libre: 'Conversación libre', almacen: 'Trabajo en almacén', entrevista: 'Entrevista de trabajo', viaje: 'Viaje / aeropuerto', tienda: 'Comprar / restaurante', moto: 'Motos y hobbies', tech: 'Programación y tecnología' };
 const FRASES = [
   [1, 'Hola, me llamo Pedro.', 'Hello, my name is Pedro.'], [1, 'Vivo en Lima.', 'I live in Lima.'], [1, 'Me gusta mi moto.', 'I like my motorcycle.'], [1, '¿Cómo estás?', 'How are you?'], [1, 'Trabajo en un almacén.', 'I work in a warehouse.'],
   [2, 'Estudio administración industrial.', 'I study industrial management.'], [2, '¿Dónde está el baño?', 'Where is the bathroom?'], [2, 'Necesito ayuda, por favor.', 'I need help, please.'], [2, 'Ayer trabajé hasta tarde.', 'Yesterday I worked until late.'], [2, 'Tengo veinte años.', 'I am twenty years old.'],
@@ -12,21 +12,20 @@ const FRASES = [
   [5, 'Hubiera llegado temprano si no hubiera tráfico.', 'I would have arrived early if there had not been traffic.'], [5, 'El producto que pediste ya fue enviado.', 'The product you ordered has already been shipped.'], [5, 'Me considero una persona responsable y organizada.', 'I consider myself a responsible and organized person.']
 ];
 
-let enMode = 'chat', enScene = 'libre', chatHist = [];
+let enMode = 'cero', enScene = 'libre', chatHist = [];
 function VIEW_ingles(el) {
   const l = S.english.level, prog = S.english.msgs ? Math.round((1 - S.english.errs / S.english.msgs) * 100) : 0;
+  const chips = [['cero', 'Desde cero'], ['chat', 'Tutor'], ['frases', 'Frases'], ['vocab', `Mis palabras (${S.english.vocab.length})`]];
   el.innerHTML = `
-  <h2>🇺🇸 Inglés</h2>
-  <div class="card"><div class="row"><span class="lvl">Nivel ${cefr()}</span><span class="mut small grow">Tu nivel sube cuando cometes pocos errores</span></div>
-  <div class="prog"><i style="width:${Math.min(100, S.english.msgs / 8 * 100)}%"></i></div><div class="mut small">${S.english.msgs}/8 mensajes para la próxima evaluación · aciertos: ${prog}%</div></div>
-  <div class="chips">
-    <button class="chip ${enMode === 'chat' ? 'on' : ''}" data-m="chat">🧑‍🏫 Tutor</button>
-    <button class="chip ${enMode === 'frases' ? 'on' : ''}" data-m="frases">🔁 Frases</button>
-    <button class="chip ${enMode === 'vocab' ? 'on' : ''}" data-m="vocab">📒 Mis palabras (${S.english.vocab.length})</button>
-  </div><div id="enbox"></div>`;
-  $$('.chip[data-m]', el).forEach(b => b.onclick = () => { enMode = b.dataset.m; VIEW_ingles(el); });
+  <h1>${enMode === 'cero' ? 'Inglés desde cero' : 'Inglés'}</h1>
+  <div class="chips">${chips.map(([k, n]) => `<button class="chip ${enMode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}</div>
+  ${enMode === 'chat' || enMode === 'frases' ? `<div class="card"><div class="row"><span class="lvl">Nivel ${cefr()}</span><span class="mut small grow">Sube cuando cometes pocos errores</span></div>
+  <div class="prog"><i style="width:${Math.min(100, S.english.msgs / 8 * 100)}%"></i></div><div class="mut small">${S.english.msgs}/8 mensajes para la próxima evaluación · aciertos: ${prog}%</div></div>` : ''}
+  <div id="enbox"></div>`;
+  $$('.chip[data-m]', el).forEach(b => b.onclick = () => { enMode = b.dataset.m; go('ingles'); });
   const box = $('#enbox', el);
-  if (enMode === 'chat') { if (!hasAI()) { box.innerHTML = `<div class="card"><p>El tutor necesita una clave de IA (Gemini o Groq, son gratis).</p><button class="btn" onclick="go('ajustes')">⚙️ Ir a Ajustes</button><p class="mut small" style="margin-top:10px">Mientras tanto puedes practicar en <b>🔁 Frases</b>, que funciona solo con el navegador.</p></div>`; return; } enChat(box); }
+  if (enMode === 'cero') ceroHome(box);
+  else if (enMode === 'chat') { if (!hasAI()) { box.innerHTML = `<div class="card"><p>El tutor necesita una clave de IA (Gemini o Groq, son gratis).</p><button class="btn" data-go="ajustes">Ir a Ajustes</button><p class="mut small" style="margin-top:10px">Mientras tanto practica en <b>Desde cero</b> o <b>Frases</b>.</p></div>`; return; } enChat(box); }
   else if (enMode === 'frases') enFrases(box);
   else enVocab(box);
 }
@@ -34,7 +33,7 @@ function VIEW_ingles(el) {
 function tutorSystem() {
   const l = S.english.level;
   return `You are "Coach", a friendly and patient English tutor for Pedro, a 20-year-old Spanish speaker from Lima, Peru (studies Industrial Management, works in a warehouse, likes motorcycles and programming).
-His current level: ${cefr()}. Scenario: ${ESCENAS[enScene]}.
+His current level: ${cefr()}${S.zero.done.length < CERO.length ? ' (he is learning from absolute zero: use extremely short, very common words)' : ''}. Scenario: ${ESCENAS[enScene]}.
 Rules:
 - Reply in English adapted to his level. A1-A2: very short, simple sentences, common words. B1: normal everyday English. B2+: natural English, some idioms and phrasal verbs.
 - Keep each reply to 1-3 sentences and ALWAYS end with a question so the conversation continues.
@@ -50,20 +49,20 @@ function enChat(box) {
   box.innerHTML = `
   <select id="sc">${Object.entries(ESCENAS).map(([k, v]) => `<option value="${k}" ${k === enScene ? 'selected' : ''}>${v}</option>`).join('')}</select>
   <div class="chat" id="chat" style="margin-top:12px"></div>
-  <div class="inbar"><input id="tx" placeholder="Write in English…" autocomplete="off"><button class="mic" id="mc">🎤</button><button class="btn" id="sd">➤</button></div>
-  <div class="row"><button class="btn sec grow" id="nw">🔄 Nueva conversación</button><label class="row small" style="margin:0"><input type="checkbox" id="auto" style="width:auto" ${S.settings.autoSpeak !== false ? 'checked' : ''}> Leer en voz alta</label></div>`;
+  <div class="inbar"><input id="tx" placeholder="Write in English…" autocomplete="off"><button class="mic" id="mc" aria-label="Hablar">${ic('mic')}</button><button class="btn" id="sd" aria-label="Enviar">${ic('next')}</button></div>
+  <div class="row"><button class="btn sec grow" id="nw">Nueva conversación</button><label class="row small" style="margin:0"><input type="checkbox" id="auto" style="width:auto" ${S.settings.autoSpeak !== false ? 'checked' : ''}> Leer en voz alta</label></div>`;
   const chat = $('#chat', box), tx = $('#tx', box);
   const render = () => {
     chat.innerHTML = chatHist.map((m, i) => m.role === 'user'
-      ? `<div class="msg me">${esc(m.text)}</div>${m.fix ? (m.fix.error ? `<div class="fix">✏️ <b>${esc(m.fix.correction)}</b><br><span class="small">${esc(m.fix.explanation_es)}</span></div>` : `<div class="fix okk small">✅ ¡Perfecto!</div>`) : ''}`
-      : `<div class="msg ai">${esc(m.text)}${m.es ? `<div class="tr" ${S.english.level <= 4 ? '' : 'hidden'}>${esc(m.es)}</div>` : ''}<div class="mini"><button data-say="${i}">🔊</button>${m.es ? `<button data-tr="${i}">🇪🇸 Traducir</button>` : ''}${m.word ? `<span class="small mut">📒 ${esc(m.word.en)} = ${esc(m.word.es)}</span>` : ''}</div></div>`).join('');
+      ? `<div class="msg me">${esc(m.text)}</div>${m.fix ? (m.fix.error ? `<div class="fix"><b>${esc(m.fix.correction)}</b><br><span class="small">${esc(m.fix.explanation_es)}</span></div>` : `<div class="fix okk small">¡Perfecto!</div>`) : ''}`
+      : `<div class="msg ai">${esc(m.text)}${m.es ? `<div class="tr" ${S.english.level <= 4 ? '' : 'hidden'}>${esc(m.es)}</div>` : ''}<div class="mini"><button data-say="${i}" aria-label="Escuchar">${ic('sound', 14)}</button>${m.es ? `<button data-tr="${i}">Traducir</button>` : ''}${m.word ? `<span class="small mut">${esc(m.word.en)} = ${esc(m.word.es)}</span>` : ''}</div></div>`).join('');
     const last = chatHist[chatHist.length - 1];
     if (last && last.role === 'assistant' && Array.isArray(last.sug) && last.sug.length) {
       const open = S.english.level <= 4;
-      chat.insertAdjacentHTML('beforeend', `<details class="sug" ${open ? 'open' : ''}><summary>💡 ¿Qué puedo decir?</summary>
-        <p class="mut small">Elige una, léela en voz alta tocando 🎤, o toca "Usar".</p>
-        ${last.sug.map((s, i) => `<div class="sg"><div class="en">${esc(s.en)}</div>${s.pron ? `<div class="pr">🗣️ Se lee: <b>${esc(s.pron)}</b></div>` : ''}<div class="mut small">🇪🇸 ${esc(s.es || '')}</div>
-        <div class="mini"><button data-sl="${i}">🔊 Escuchar</button><button data-su="${i}">✍️ Usar</button></div></div>`).join('')}</details>`);
+      chat.insertAdjacentHTML('beforeend', `<details class="sug" ${open ? 'open' : ''}><summary>¿Qué puedo decir?</summary>
+        <p class="mut small">Elige una, léela en voz alta tocando el micrófono, o toca "Usar".</p>
+        ${last.sug.map((s, i) => `<div class="sg"><div class="en">${esc(s.en)}</div>${s.pron ? `<div class="pr">Se lee: <b>${esc(s.pron)}</b></div>` : ''}<div class="mut small">${esc(s.es || '')}</div>
+        <div class="mini"><button data-sl="${i}">${ic('sound', 14)} Escuchar</button><button data-su="${i}">Usar</button></div></div>`).join('')}</details>`);
       $$('[data-sl]', chat).forEach(b => b.onclick = () => say(last.sug[+b.dataset.sl].en, 'en-US', 0.8));
       $$('[data-su]', chat).forEach(b => b.onclick = () => { tx.value = last.sug[+b.dataset.su].en; tx.focus(); });
     }
@@ -99,10 +98,10 @@ function enChat(box) {
   mc.onclick = async () => {
     if (!rec) {
       rec = new Rec({ lang: 'en-US', onText: t => tx.value = t, onLevel: () => { } });
-      try { speechSynthesis.cancel(); await rec.start(); mc.classList.add('rec'); mc.textContent = '⏹️'; tx.placeholder = 'Listening… speak in English'; } catch (e) { rec = null; toast('No pude usar el micrófono'); }
+      try { speechSynthesis.cancel(); await rec.start(); mc.classList.add('rec'); mc.innerHTML = ic('stop'); tx.placeholder = 'Listening… speak in English'; } catch (e) { rec = null; toast('No pude usar el micrófono'); }
     } else {
       mc.disabled = true; tx.placeholder = 'Procesando…';
-      const r = await rec.stop(); rec = null; mc.classList.remove('rec'); mc.textContent = '🎤';
+      const r = await rec.stop(); rec = null; mc.classList.remove('rec'); mc.innerHTML = ic('mic');
       let t = null; if (hasAI()) t = await transcribe(r.blob, 'en');
       mc.disabled = false; tx.placeholder = 'Write in English…';
       send(t || r.liveText || tx.value);
@@ -125,7 +124,7 @@ function enChat(box) {
 function evalEnglish() {
   if (S.english.msgs < 8) { save(); return; }
   const rate = S.english.errs / S.english.msgs;
-  if (rate <= 0.25 && S.english.level < 10) { S.english.level++; toast(`🎉 ¡Subiste a ${cefr()} en inglés! El tutor hablará un poco más difícil.`, 4500); }
+  if (rate <= 0.25 && S.english.level < 10) { S.english.level++; toast(`¡Subiste a ${cefr()} en inglés! El tutor hablará un poco más difícil.`, 4500); }
   else if (rate >= 0.7 && S.english.level > 1) { S.english.level--; toast(`Bajamos a ${cefr()} un momento para reforzar. ¡Tú puedes!`, 4500); }
   S.english.msgs = 0; S.english.errs = 0; save();
 }
@@ -146,20 +145,20 @@ async function enFrases(box) {
   const [, es, en, pron] = q;
   box.innerHTML = `<div class="card hl"><p class="mut small">Dilo en inglés:</p><h3 style="font-size:20px">${esc(es)}</h3></div>
   <div class="card"><div id="vb"></div></div>
-  <div class="card"><button class="btn sec" id="see" style="width:100%">👀 Ver cómo se dice (para leerlo)</button><div id="seebox" hidden style="margin-top:10px"><p style="font-size:19px"><b>${esc(en)}</b></p>${pron ? `<p class="small">🗣️ Se lee: <b>${esc(pron)}</b></p>` : ''}<button class="btn sec" id="lis">🔊 Escuchar lento</button></div></div>
-  <div class="row"><button class="btn grow" id="ck">✅ Revisar</button><button class="btn sec" id="hint">💡 Pista</button></div><div id="res" style="margin-top:12px"></div>`;
+  <div class="card"><button class="btn sec" id="see" style="width:100%">Ver cómo se dice (para leerlo)</button><div id="seebox" hidden style="margin-top:10px"><p style="font-size:19px"><b>${esc(en)}</b></p>${pron ? `<p class="small">Se lee: <b>${esc(pron)}</b></p>` : ''}<button class="btn sec" id="lis">Escuchar lento</button></div></div>
+  <div class="row"><button class="btn grow" id="ck">Revisar</button><button class="btn sec" id="hint">Pista</button></div><div id="res" style="margin-top:12px"></div>`;
   $('#see', box).onclick = () => { $('#seebox', box).hidden = false; $('#see', box).hidden = true; say(en, 'en-US', 0.75); };
   $('#lis', box).onclick = () => say(en, 'en-US', 0.7);
-  const vb = voiceBox($('#vb', box), { lang: 'en', rows: 2, placeholder: 'Escribe o toca 🎤 y habla en inglés' });
+  const vb = voiceBox($('#vb', box), { lang: 'en', rows: 2, placeholder: 'Escribe o toca el micrófono y habla en inglés' });
   cleanup = () => vb.box._cancel && vb.box._cancel();
   $('#hint', box).onclick = () => toast('Empieza así: ' + en.split(' ').slice(0, 2).join(' ') + '…');
   $('#ck', box).onclick = () => {
     const said = vb.get(); if (!said) { toast('Di o escribe la frase'); return; }
     const s = similarity(said, en), good = s >= 0.8;
-    if (good) { S.english.phraseOk++; if (S.english.phraseOk >= 10) { S.english.phraseOk = 0; if (S.english.level < 10) { S.english.level++; toast(`🎉 ¡Subiste a ${cefr()}!`, 4000); } } }
+    if (good) { S.english.phraseOk++; if (S.english.phraseOk >= 10) { S.english.phraseOk = 0; if (S.english.level < 10) { S.english.level++; toast(`¡Subiste a ${cefr()}!`, 4000); } } }
     S.english.msgs++; if (!good) S.english.errs++; evalEnglish();
     addSession({ type: 'ingles', dur: 30, err: good ? 0 : 1, level: S.english.level });
-    $('#res', box).innerHTML = `<div class="card"><h3 class="${good ? 'good' : 'warnc'}">${good ? '✅ ¡Muy bien!' : '🟡 Casi'} (${Math.round(s * 100)}%)</h3><p>Forma correcta: <b>${esc(en)}</b></p><button class="btn sec" id="hr">🔊 Escuchar</button></div><button class="btn big ok" id="nx">➡️ Siguiente</button>`;
+    $('#res', box).innerHTML = `<div class="card"><h3 class="${good ? 'good' : 'warnc'}">${good ? '¡Muy bien!' : 'Casi'} (${Math.round(s * 100)}%)</h3><p>Forma correcta: <b>${esc(en)}</b></p><button class="btn sec" id="hr">Escuchar</button></div><button class="btn big" id="nx">Siguiente</button>`;
     say(en);
     $('#hr', box).onclick = () => say(en);
     $('#nx', box).onclick = () => enFrases(box);
@@ -168,12 +167,12 @@ async function enFrases(box) {
 
 function enVocab(box) {
   const v = [...S.english.vocab].reverse();
-  box.innerHTML = v.length ? `<div class="card">${v.map((w, i) => `<div class="chk"><span><b>${esc(w.en)}</b><br><span class="mut small">${esc(w.es)}</span></span><span><button class="btn sec" data-s="${esc(w.en)}">🔊</button></span></div>`).join('')}</div>
-  <button class="btn sec" id="qz" style="width:100%">🧠 Repasar con tarjetas</button>` : `<div class="card"><p>Aquí se guardan las palabras nuevas que te enseña el tutor.</p></div>`;
+  box.innerHTML = v.length ? `<div class="card">${v.map((w, i) => `<div class="chk"><span><b>${esc(w.en)}</b><br><span class="mut small">${esc(w.es)}</span></span><span><button class="iconbtn" data-s="${esc(w.en)}" aria-label="Escuchar">${ic('sound', 18)}</button></span></div>`).join('')}</div>
+  <button class="btn sec" id="qz" style="width:100%">Repasar con tarjetas</button>` : `<div class="card"><p>Aquí se guardan las palabras nuevas que te enseña el tutor.</p></div>`;
   $$('[data-s]', box).forEach(b => b.onclick = () => say(b.dataset.s));
   const qz = $('#qz', box); if (qz) qz.onclick = () => {
     const w = pick(S.english.vocab);
-    box.innerHTML = `<div class="card hl" style="text-align:center"><p class="mut">¿Qué significa?</p><h2>${esc(w.en)}</h2><button class="btn" id="sh">Ver respuesta</button><p id="an" hidden style="font-size:20px;margin-top:12px">${esc(w.es)}</p></div><button class="btn big sec" id="nx">➡️ Otra</button><button class="btn sec" id="bk" style="width:100%;margin-top:8px">⬅️ Volver a la lista</button>`;
+    box.innerHTML = `<div class="card hl" style="text-align:center"><p class="mut">¿Qué significa?</p><h2>${esc(w.en)}</h2><button class="btn" id="sh">Ver respuesta</button><p id="an" hidden style="font-size:20px;margin-top:12px">${esc(w.es)}</p></div><button class="btn big sec" id="nx">Otra</button><button class="btn sec" id="bk" style="width:100%;margin-top:8px">Volver a la lista</button>`;
     say(w.en);
     $('#sh', box).onclick = () => $('#an', box).hidden = false;
     $('#nx', box).onclick = () => qz.onclick();

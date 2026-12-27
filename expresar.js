@@ -3,20 +3,20 @@
 /* ===== EXPRESARME: decir las cosas claras y ordenadas ===== */
 
 /* Caja de texto con micrófono (dictado). lang: 'es' | 'en' */
-function voiceBox(container, { lang = 'es', placeholder = 'Escribe o toca 🎤 para hablar…', rows = 4 } = {}) {
+function voiceBox(container, { lang = 'es', placeholder = 'Escribe o toca el micrófono para hablar…', rows = 4 } = {}) {
   container.innerHTML = `<textarea rows="${rows}" placeholder="${placeholder}"></textarea>
-  <div class="row" style="margin-top:6px"><button class="mic" type="button">🎤</button><span class="mut small grow vbst">Toca 🎤, habla y vuelve a tocar para terminar</span></div>`;
+  <div class="row" style="margin-top:8px"><button class="mic" type="button" aria-label="Hablar">${ic('mic')}</button><span class="mut small grow vbst">Toca el micrófono, habla y vuelve a tocar</span></div>`;
   const ta = $('textarea', container), mic = $('.mic', container), st = $('.vbst', container);
   let rec = null, base = '';
   mic.onclick = async () => {
     if (!rec) {
       base = ta.value ? ta.value.trim() + ' ' : '';
       rec = new Rec({ lang: lang === 'es' ? 'es-PE' : 'en-US', onText: t => ta.value = base + t, onLevel: () => { } });
-      try { await rec.start(); mic.classList.add('rec'); mic.textContent = '⏹️'; st.textContent = 'Escuchando…'; }
+      try { await rec.start(); mic.classList.add('rec'); mic.innerHTML = ic('stop'); st.textContent = 'Escuchando…'; }
       catch (e) { rec = null; toast('No pude usar el micrófono'); }
     } else {
       mic.disabled = true; st.innerHTML = '<span class="spin"></span> Pasando a texto…';
-      const r = await rec.stop(); rec = null; mic.classList.remove('rec'); mic.textContent = '🎤';
+      const r = await rec.stop(); rec = null; mic.classList.remove('rec'); mic.innerHTML = ic('mic');
       let t = null; if (hasAI()) t = await transcribe(r.blob, lang);
       ta.value = base + (t || r.liveText || '');
       mic.disabled = false; st.textContent = r.avgVol ? `Volumen: ${r.avgVol}` : 'Listo';
@@ -60,13 +60,13 @@ let exMode = 'dilo';
 function VIEW_expresar(el) {
   const l = S.express.level;
   el.innerHTML = `
-  <h2>💬 Expresarme mejor</h2>
+  <h1>Expresarme mejor</h1>
   <div class="card"><div class="row"><span class="lvl">Nivel ${l}</span><span class="mut small">Supera ${3 - S.express.pass} práctica(s) bien para subir</span></div>
   <div class="prog"><i style="width:${S.express.pass / 3 * 100}%"></i></div></div>
   <div class="chips">
-    <button class="chip ${exMode === 'dilo' ? 'on' : ''}" data-m="dilo">🗣️ Dilo mejor</button>
-    <button class="chip ${exMode === 'prep' ? 'on' : ''}" data-m="prep">🧩 Ordena tus ideas</button>
-    <button class="chip ${exMode === 'palabra' ? 'on' : ''}" data-m="palabra">🎯 Palabra exacta</button>
+    <button class="chip ${exMode === 'dilo' ? 'on' : ''}" data-m="dilo">Dilo mejor</button>
+    <button class="chip ${exMode === 'prep' ? 'on' : ''}" data-m="prep">Ordena tus ideas</button>
+    <button class="chip ${exMode === 'palabra' ? 'on' : ''}" data-m="palabra">Palabra exacta</button>
   </div>
   <div id="exbox"></div>`;
   $$('.chip[data-m]', el).forEach(b => b.onclick = () => { exMode = b.dataset.m; VIEW_expresar(el); });
@@ -74,7 +74,7 @@ function VIEW_expresar(el) {
   ({ dilo: exDilo, prep: exPrep, palabra: exPalabra })[exMode](box);
 }
 function exScore(score) {
-  if (score >= 75) { S.express.pass++; if (S.express.pass >= 3) { S.express.level++; S.express.pass = 0; save(); return `🎉 ¡Subiste al nivel ${S.express.level} en Expresarme!`; } }
+  if (score >= 75) { S.express.pass++; if (S.express.pass >= 3) { S.express.level++; S.express.pass = 0; save(); return `¡Subiste al nivel ${S.express.level} en Expresarme!`; } }
   save(); return '';
 }
 
@@ -97,10 +97,10 @@ async function exDilo(box) {
   <div class="card hl"><p class="mut small">Situación</p><h3 style="font-size:19px">${esc(sit.texto)}</h3>
   <p class="mut small">Dilo como lo dirías de verdad. Luego te muestro cómo decirlo más claro.</p></div>
   <div class="card"><div id="vb"></div></div>
-  <button class="btn big" id="check">✨ Revisar cómo lo dije</button>
-  <button class="btn sec" id="skip" style="width:100%;margin-top:8px">🔄 Otra situación</button>
+  <button class="btn big" id="check">${ic('wand', 18)} Revisar cómo lo dije</button>
+  <button class="btn sec" id="skip" style="width:100%;margin-top:8px">Otra situación</button>
   <div id="out" style="margin-top:14px"></div>`;
-  const vb = voiceBox($('#vb', box), { placeholder: 'Escribe o toca 🎤 y dilo con tus palabras…' });
+  const vb = voiceBox($('#vb', box), { placeholder: 'Escribe o toca el micrófono y dilo…' });
   cleanup = () => vb.box._cancel && vb.box._cancel();
   $('#skip', box).onclick = () => exDilo(box);
   $('#check', box).onclick = async () => {
@@ -115,11 +115,11 @@ JSON: {"claridad":0-100,"bien":"qué hizo bien (1 frase)","mejorar":["2 o 3 cosa
         if (j) {
           score = +j.claridad || 0;
           html = `<div class="card"><h3>Claridad: <span class="${score >= 75 ? 'good' : score >= 50 ? 'warnc' : 'badc'}">${score}/100</span></h3>
-          ${j.bien ? `<p class="good">👍 ${esc(j.bien)}</p>` : ''}
+          ${j.bien ? `<p class="good">${esc(j.bien)}</p>` : ''}
           <ul class="clean">${(j.mejorar || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-          <div class="card hl"><h3>✨ Dilo así</h3><p style="font-size:17px">${esc(j.version_mejor)}</p>
-          ${j.estructura ? `<p class="mut small">📐 Estructura: ${esc(j.estructura)}</p>` : ''}
-          <button class="btn sec" id="hear">🔊 Escuchar</button></div>`;
+          <div class="card hl"><h3>Dilo así</h3><p style="font-size:17px">${esc(j.version_mejor)}</p>
+          ${j.estructura ? `<p class="mut small">Estructura: ${esc(j.estructura)}</p>` : ''}
+          <button class="btn sec" id="hear">${ic('sound', 16)} Escuchar</button></div>`;
           var better = j.version_mejor;
         }
       } catch (e) { }
@@ -129,14 +129,14 @@ JSON: {"claridad":0-100,"bien":"qué hizo bien (1 frase)","mejorar":["2 o 3 cosa
       score = Math.max(30, 90 - f * 10 - (w > 80 ? 15 : 0) - (w < 8 ? 25 : 0));
       better = sit.ejemplo;
       html = `<div class="card"><h3>Revisión rápida</h3><ul class="clean">
-        ${f ? `<li>Usaste ${f} muletilla(s). Quítalas.</li>` : '<li class="good">Sin muletillas 👍</li>'}
+        ${f ? `<li>Usaste ${f} muletilla(s). Quítalas.</li>` : '<li class="good">Sin muletillas</li>'}
         ${w > 80 ? '<li>Muy largo. Ve más al punto.</li>' : ''}${w < 8 ? '<li>Muy corto. Explica un poco más.</li>' : ''}
         <li>Revisa: ¿dijiste QUÉ pasa, POR QUÉ y QUÉ propones?</li></ul></div>
-        ${better ? `<div class="card hl"><h3>✨ Un ejemplo claro</h3><p style="font-size:17px">${esc(better)}</p><button class="btn sec" id="hear">🔊 Escuchar</button></div>` : ''}`;
+        ${better ? `<div class="card hl"><h3>Un ejemplo claro</h3><p style="font-size:17px">${esc(better)}</p><button class="btn sec" id="hear">${ic('sound', 16)} Escuchar</button></div>` : ''}`;
     }
     const msg = exScore(score);
     addSession({ type: 'expresar', dur: 60, score });
-    out.innerHTML = html + (msg ? `<div class="card hl"><b>${msg}</b></div>` : '') + `<p class="mut small">🔁 Ahora repítelo en voz alta con la versión mejorada, sin leer. Así se te queda.</p><button class="btn big ok" id="again">➡️ Siguiente situación</button>`;
+    out.innerHTML = html + (msg ? `<div class="card hl"><b>${msg}</b></div>` : '') + `<p class="mut small">Ahora repítelo en voz alta con la versión mejorada, sin leer. Así se te queda.</p><button class="btn big ok" id="again">Siguiente situación</button>`;
     const hb = $('#hear', out); if (hb) hb.onclick = () => say(better, 'es-US');
     $('#again', out).onclick = () => exDilo(box);
   };
@@ -154,7 +154,7 @@ async function exPrep(box) {
       box.innerHTML = `<div class="card hl"><p class="mut small">Tema</p><h3>${esc(tema)}</h3>
         <p class="mut small">Método PREP: Punto → Razón → Ejemplo → Punto. Sirve para responder cualquier pregunta sin enredarte.</p></div>
         <div class="card"><div class="row"><span class="lvl">${i + 1}/4 · ${L}</span><b>${n}</b></div><p>${q}</p><p class="mut small">${ej}</p><div id="vb"></div></div>
-        <div class="row"><button class="btn sec grow" id="back" ${i ? '' : 'disabled'}>⬅️ Atrás</button><button class="btn grow" id="nx">${i < 3 ? 'Siguiente ➡️' : 'Terminar ✅'}</button></div>`;
+        <div class="row"><button class="btn sec grow" id="back" ${i ? '' : 'disabled'}>Atrás</button><button class="btn grow" id="nx">${i < 3 ? 'Siguiente' : 'Terminar'}</button></div>`;
       const vb = voiceBox($('#vb', box), { rows: 3 }); vb.set(vals[i]);
       cleanup = () => vb.box._cancel && vb.box._cancel();
       $('#back', box).onclick = () => { vals[i] = vb.get(); i--; draw(); };
@@ -168,12 +168,12 @@ async function exPrep(box) {
     if (hasAI()) {
       try {
         const j = await aiJSON('Eres un coach de comunicación peruano. Español sencillo.', `Pregunta: "${tema}". Pedro respondió con método PREP: Punto: "${vals[0]}" Razón: "${vals[1]}" Ejemplo: "${vals[2]}" Cierre: "${vals[3]}". JSON {"claridad":0-100,"comentario":"2 frases de feedback concreto","version_mejor":"su misma respuesta pulida, natural, 4-5 frases"}`);
-        if (j) { score = +j.claridad || 70; html = `<h3>Claridad: ${score}/100</h3><p>${esc(j.comentario)}</p><div class="card hl" style="margin-top:10px"><b>✨ Versión pulida</b><p>${esc(j.version_mejor)}</p></div>`; }
+        if (j) { score = +j.claridad || 70; html = `<h3>Claridad: ${score}/100</h3><p>${esc(j.comentario)}</p><div class="card hl" style="margin-top:10px"><b>Versión pulida</b><p>${esc(j.version_mejor)}</p></div>`; }
       } catch (e) { }
     }
     if (!html) html = `<h3>¡Bien!</h3><p>Ya tienes una respuesta ordenada. Ahora léela en voz alta 2 veces y luego dila sin mirar.</p>`;
     const msg = exScore(score); addSession({ type: 'expresar', dur: 120, score });
-    $('#fb', box).innerHTML = html + (msg ? `<p><b>${msg}</b></p>` : '') + `<p class="mut small">🎤 Reto: dila completa en voz alta sin leer.</p><button class="btn big ok" id="again" style="margin-top:8px">➡️ Otro tema</button>`;
+    $('#fb', box).innerHTML = html + (msg ? `<p><b>${msg}</b></p>` : '') + `<p class="mut small">Reto: dila completa en voz alta sin leer.</p><button class="btn big ok" id="again" style="margin-top:8px">Otro tema</button>`;
     $('#again', box).onclick = () => exPrep(box);
   };
   draw();
@@ -199,7 +199,7 @@ async function exPalabra(box) {
     if (!good) b.style.borderColor = 'var(--bad)';
     const msg = exScore(good ? 80 : 0);
     addSession({ type: 'expresar', dur: 20, score: good ? 100 : 0 });
-    $('#res', box).innerHTML = `<div class="card"><h3 class="${good ? 'good' : 'badc'}">${good ? '✅ ¡Correcto!' : '❌ No era esa'}</h3><p>${esc(why)}</p>${msg ? `<p><b>${msg}</b></p>` : ''}</div><button class="btn big ok" id="nx">➡️ Siguiente</button>`;
+    $('#res', box).innerHTML = `<div class="card"><h3 class="${good ? 'good' : 'badc'}">${good ? '¡Correcto!' : 'No era esa'}</h3><p>${esc(why)}</p>${msg ? `<p><b>${msg}</b></p>` : ''}</div><button class="btn big ok" id="nx">Siguiente</button>`;
     $('#nx', box).onclick = () => exPalabra(box);
   });
 }
